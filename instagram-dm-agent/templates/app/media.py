@@ -77,6 +77,6 @@ def fetch(url):
                         if f.tell() + len(chunk) > 50000000:
                             raise ValueError("size")
                         f.write(chunk)
-                print("media bytes:", f.tell(), flush=True)
+                    print("media bytes:", f.tell(), flush=True)
             return decode(p)
     return [], b""
