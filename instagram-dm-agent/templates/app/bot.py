@@ -123,6 +123,13 @@ def create(cfg, path, answer, send, extract=lambda url: ([], "")):
                 ).fetchone()
                 if not row:
                     break
+                with con:
+                    claimed = con.execute(
+                        "UPDATE inbox SET state='working' WHERE scope=? AND mid=? AND state='new'",
+                        (scope, row["mid"]),
+                    ).rowcount
+                if not claimed:
+                    continue
                 try:
                     if time.time() - row["created"] > 82800:
                         raise TimeoutError()

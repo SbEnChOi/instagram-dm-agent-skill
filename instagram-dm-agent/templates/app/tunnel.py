@@ -1,6 +1,7 @@
 import os
 import queue
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -56,7 +57,11 @@ def main():
     for key in ("APP_ID", "APP_SECRET", "VERIFY_TOKEN", "VERSION"):
         if not cfg.get(key):
             sys.exit(f"missing {key}")
-    binary = os.environ.get("CLOUDFLARED", "/usr/local/bin/cloudflared")
+    binary = (
+        os.environ.get("CLOUDFLARED")
+        or shutil.which("cloudflared")
+        or "/usr/local/bin/cloudflared"
+    )
     if not Path(binary).is_file():
         sys.exit("cloudflared missing")
     local = "http://127.0.0.1:" + (cfg.get("PORT") or "8766")

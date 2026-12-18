@@ -5,7 +5,11 @@
 ## 봇이 아무 반응이 없다 (로그에 아무것도 안 찍힘 = 웹훅 미도착)
 순서대로 확인:
 1. `curl https://<터널>/health` → 200? 아니면 서버/터널 다운.
-2. 앱 웹훅 구독: `GET /{app-id}/subscriptions` → 콜백 URL이 **현재** 터널 주소인지, `active: true`, `messages` 포함.
+2. 앱 웹훅 구독 — 콜백 URL이 **현재** 터널 주소인지, `active: true`, `messages` 포함. 앱 폴더에서(시크릿을 화면에 찍지 않음):
+   ```bash
+   .venv/bin/python -c "from dotenv import dotenv_values as d;import httpx;c=d('.env');print(httpx.get(f\"https://graph.facebook.com/v27.0/{c['APP_ID']}/subscriptions\",headers={'Authorization':f\"Bearer {c['APP_ID']}|{c['APP_SECRET']}\"}).json())"
+   ```
+   틀렸으면 `tunnel.py`를 재시작하거나 대시보드 웹훅에서 다시 등록.
 3. 계정 구독: `live.py --subscribe` 다시 실행 → `True`.
 4. 봇 계정 설정 → 메시지 → 연결된 도구 → **메시지 접근 허용** 켜짐.
 5. 보내는 본계정이 앱 역할(Instagram 테스터 등)을 가졌는지 — 개발 모드는 역할 있는 계정 이벤트만 전달.
@@ -40,7 +44,10 @@
 비전 미지원 모델. `scripts/probe_vision.py` → `VISION_FAILED`면 모델 교체(예: gpt-4o 계열, Claude, Gemini 등 이미지 입력 지원 모델).
 
 ## 답장이 두 번 온다
-워커가 두 개(로컬+서버, 또는 같은 서버에 두 프로세스). 하나만 남긴다. `ps aux | grep live.py`.
+템플릿은 같은 메시지(`mid`)를 DB에서 한 번만 선점해 처리하므로, 같은 DB를 쓰는 중복 프로세스로는 두 번 가지 않는다. 남는 원인:
+1. **서로 다른 DB의 워커 두 개가 같은 이벤트를 받음** — 예: 봇 계정이 Meta 앱 두 개(옛 로컬용 앱 + 새 앱)에 구독돼 있음. `GET /{BOT_ID}/subscribed_apps`로 앱 목록 확인, 안 쓰는 앱은 대시보드에서 웹훅 해제/삭제.
+2. 수정 전 옛 템플릿 코드 — 최신 `bot.py`로 교체.
+프로세스 확인: Linux `pgrep -af 'live.py|tunnel.py'`, `systemctl status igagent`. Windows PowerShell `Get-CimInstance Win32_Process | ? CommandLine -match 'live.py|tunnel.py' | select ProcessId,CommandLine` (Git Bash의 `ps`는 python.exe 명령줄을 보여주지 않음).
 
 ## 웹훅 검증 실패 (대시보드 "콜백 URL을 확인할 수 없음")
 - URL 끝에 `/webhook` 빠짐, 확인 토큰 불일치, 서버가 아직 안 뜸, 터널 주소 오타.

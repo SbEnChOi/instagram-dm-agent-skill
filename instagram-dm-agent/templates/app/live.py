@@ -137,12 +137,12 @@ class Agent:
 
 if __name__ == "__main__":
     env = Path(".env")
-    text = env.read_text() if env.exists() else Path(".env.example").read_text()
+    src = env if env.exists() else Path(".env.example")
+    text = src.read_text(encoding="utf-8")
     if not env.exists() or "GENERATE_" in text:
+        text = text.replace("GENERATE_VERIFY", secrets.token_hex(24))
         env.write_text(
-            text.replace("GENERATE_VERIFY", secrets.token_hex(24)).replace(
-                "GENERATE_PAIR", secrets.token_hex(6)
-            )
+            text.replace("GENERATE_PAIR", secrets.token_hex(6)), encoding="utf-8"
         )
     cfg = dotenv_values(".env", interpolate=False)
     if "--provider-stdin" in sys.argv:
