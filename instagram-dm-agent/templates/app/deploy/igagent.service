@@ -1,0 +1,22 @@
+[Unit]
+Description=Instagram DM agent Instagram DM assistant
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=igagent
+Group=igagent
+WorkingDirectory=/var/lib/igagent
+ExecStart=/opt/igagent/.venv/bin/python -u /opt/igagent/live.py
+Restart=always
+RestartSec=5
+TimeoutStopSec=15
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/igagent
+
+[Install]
+WantedBy=multi-user.target
